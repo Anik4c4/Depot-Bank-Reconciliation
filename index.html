@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DepotTracker | Elite Recon Pro</title>
+    <link href="https://fonts.googleapis.com" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #6366f1; --success: #10b981; --warning: #f59e0b;
+            --danger: #ef4444; --bg: #0f172a; --card-bg: rgba(30, 41, 59, 0.7);
+            --glass: rgba(255, 255, 255, 0.03); --border: rgba(255, 255, 255, 0.08);
+            --text: #f8fafc; --text-dim: #94a3b8;
+        }
+
+        body { 
+            font-family: 'Plus Jakarta Sans', sans-serif; background: var(--bg);
+            background-image: radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.15) 0px, transparent 50%),
+                              radial-gradient(at 100% 100%, rgba(16, 185, 129, 0.1) 0px, transparent 50%);
+            color: var(--text); margin: 0; padding: 25px; min-height: 100vh;
+        }
+
+        .container { max-width: 1300px; margin: auto; }
+
+        header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 35px; flex-wrap: wrap; gap: 20px; }
+        .action-group { display: flex; align-items: center; gap: 10px; }
+
+        .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; margin-bottom: 35px; }
+        .stat-card {
+            background: var(--card-bg); backdrop-filter: blur(12px); border: 1px solid var(--border);
+            border-radius: 24px; padding: 24px; transition: 0.4s; position: relative;
+        }
+        .stat-card:hover { transform: translateY(-5px); border-color: var(--primary); }
+        .stat-card h3 { margin: 0; font-size: 0.7rem; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1.5px; }
+        .stat-card .count { font-size: 1.8rem; font-weight: 800; margin: 10px 0; color: white; }
+
+        .gauge-container { position: relative; width: 65px; height: 65px; }
+        .gauge-container svg { transform: rotate(-90deg); width: 65px; height: 65px; }
+        .gauge-container circle { fill: none; stroke-width: 6; stroke: var(--border); }
+        .gauge-container .progress { stroke: var(--primary); stroke-linecap: round; transition: stroke-dashoffset 0.8s ease; stroke-dasharray: 176; }
+
+        .glass-panel { background: var(--glass); border: 1px solid var(--border); border-radius: 28px; padding: 25px; margin-bottom: 30px; }
+        .search-input { width: 100%; padding: 16px 20px; border-radius: 16px; border: 1px solid var(--border); background: rgba(15, 23, 42, 0.6); color: white; font-size: 1rem; margin-bottom: 20px; box-sizing: border-box; }
+        
+        .input-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px; }
+        input, select { background: rgba(15, 23, 42, 0.6); border: 1px solid var(--border); color: white; padding: 12px; border-radius: 12px; font-size: 0.9rem; }
+        input:focus { border-color: var(--primary); outline: none; }
+
+        .add-btn { background: var(--primary); color: white; border: none; padding: 12px 24px; border-radius: 12px; font-weight: 700; cursor: pointer; transition: 0.3s; }
+        .add-btn:hover { background: #4f46e5; transform: translateY(-2px); }
+
+        .bulk-btn { 
+            background: transparent; border: 1px solid var(--border); color: var(--text); 
+            padding: 8px 16px; border-radius: 10px; font-size: 0.75rem; font-weight: 700; 
+            cursor: pointer; transition: 0.3s;
+        }
+
+        .bank-section { margin-bottom: 40px; }
+        .bank-header { display: flex; justify-content: space-between; align-items: center; margin: 0 10px 15px 10px; }
+        .bank-header h2 { font-size: 1.1rem; color: var(--primary); margin: 0; text-transform: uppercase; letter-spacing: 1px; }
+        
+        .table-container { background: var(--card-bg); border-radius: 24px; border: 1px solid var(--border); overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; min-width: 800px; }
+        th { background: rgba(255, 255, 255, 0.03); padding: 18px; text-align: left; font-size: 0.7rem; color: var(--text-dim); text-transform: uppercase; }
+        td { padding: 15px 18px; border-bottom: 1px solid var(--border); vertical-align: middle; font-size: 0.9rem; }
+
+        .status-badge { padding: 6px 14px; border-radius: 20px; font-size: 0.75rem; font-weight: 700; cursor: pointer; display: inline-block; text-align: center; min-width: 80px; transition: 0.2s; }
+        .status-Pending { background: rgba(245, 158, 11, 0.1); color: var(--warning); border: 1px solid rgba(245, 158, 11, 0.2); }
+        .status-Done { background: rgba(16, 185, 129, 0.1); color: var(--success); border: 1px solid rgba(16, 185, 129, 0.2); }
+
+        .balance-text { font-family: monospace; font-weight: 600; color: #fff; border-bottom: 1px dashed rgba(255,255,255,0.2); transition: 0.2s; cursor: text; padding: 4px; border-radius: 4px; }
+        .balance-text:focus { outline: none; border-bottom-color: var(--primary); background: rgba(255,255,255,0.1); }
+        
+        .del-btn { color: var(--text-dim); cursor: pointer; border: none; background: none; font-size: 1.1rem; }
+        .del-btn:hover { color: var(--danger); }
+
+        footer { text-align: center; margin-top: 50px; padding: 20px; color: var(--text-dim); font-size: 0.8rem; border-top: 1px solid var(--border); }
+        .dev-tag { color: var(--primary); font-weight: 700; text-transform: uppercase; letter-spacing: 1px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <div>
+            <h1 style="font-weight: 800; margin: 0;">DepotTracker<span style="color:var(--primary)">.</span></h1>
+            <p style="color: var(--text-dim); margin: 5px 0 0 0;">Financial Reconciliation Intelligence</p>
+        </div>
+        <div class="action-group">
+            <button class="bulk-btn" onclick="massUpdateStatus('Done')" style="border-color: var(--success); color: var(--success);">✓ All Done</button>
+            <button class="bulk-btn" onclick="clearData()" style="border-color: var(--danger); color: var(--danger);">🗑 Clear All</button>
+            <button class="add-btn" onclick="exportToCSV()" style="background: var(--success); margin-left: 10px;">📥 Export CSV</button>
+        </div>
+    </header>
+
+    <div class="summary-grid">
+        <div class="stat-card"><h3>CRM DBBL</h3><div class="count" id="count-crm">0</div></div>
+        <div class="stat-card"><h3>Petty Cash DBBL</h3><div class="count" id="count-petty">0</div></div>
+        <div class="stat-card"><h3>Prime Bank</h3><div class="count" id="count-prime">0</div></div>
+        <div class="stat-card">
+            <div style="display:flex; align-items:center; gap:15px;">
+                <div class="gauge-container">
+                    <svg><circle cx="32" cy="32" r="28"></circle><circle id="ring" class="progress" cx="32" cy="32" r="28" style="stroke-dashoffset: 176;"></circle></svg>
+                    <div id="perc-text" style="position:absolute; top:50%; left:50%; transform:translate(-50%, -50%); font-weight:800; font-size:0.8rem;">0%</div>
+                </div>
+                <div><div id="done-ratio" style="font-size:1.3rem; font-weight:800;">0/0</div><div style="font-size:0.6rem; color:var(--text-dim);">RECONCILED</div></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="glass-panel">
+        <input type="text" id="globalSearch" class="search-input" placeholder="🔍 Search Depot, ID, Bank or Status..." oninput="renderAll()">
+        <div class="input-row">
+            <select id="mainBank">
+                <option>CRM DBBL</option>
+                <option>Petty Cash DBBL</option>
+                <option>Prime Bank</option>
+            </select>
+            <input type="text" id="depotName" placeholder="Depot Name">
+            <input type="text" id="houseBank" placeholder="House Bank">
+            <input type="text" id="accId" placeholder="Account ID">
+            <input type="number" id="balance" placeholder="Balance" step="0.01">
+            <button class="add-btn" onclick="addNewDepot()">+ Add Depot</button>
+        </div>
+    </div>
+
+    <div id="sections-container"></div>
+
+    <footer>
+        Developed by <span class="dev-tag">Anik Islam</span> | Depot Bank Reconciliation
+    </footer>
+</div>
+
+<script>
+    let depots = JSON.parse(localStorage.getItem('depots_v2026')) || [];
+    const formatter = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+
+    function save() { 
+        localStorage.setItem('depots_v2026', JSON.stringify(depots)); 
+        renderAll();
+    }
+
+    function addNewDepot() {
+        const dName = document.getElementById('depotName').value;
+        const bal = document.getElementById('balance').value;
+        if (!dName || !bal) return alert("Please enter at least Depot Name and Balance");
+
+        depots.push({
+            id: Date.now(),
+            mainBank: document.getElementById('mainBank').value,
+            name: dName,
+            houseBank: document.getElementById('houseBank').value || 'N/A',
+            accId: document.getElementById('accId').value || 'N/A',
+            balance: parseFloat(bal),
+            status: 'Pending'
+        });
+
+        ['depotName', 'houseBank', 'accId', 'balance'].forEach(id => document.getElementById(id).value = '');
+        save();
+    }
+
+    function updateBalance(id, newText) {
+        const cleanVal = newText.replace(/[^0-9.-]+/g, "");
+        const newVal = parseFloat(cleanVal);
+        
+        if (isNaN(newVal)) {
+            alert("Invalid numeric value entered.");
+            renderAll();
+            return;
+        }
+
+        const idx = depots.findIndex(d => d.id === id);
+        if (idx !== -1) {
+            depots[idx].balance = newVal;
+            save();
+        }
+    }
+
+    function toggleStatus(id) {
+        const idx = depots.findIndex(d => d.id === id);
+        depots[idx].status = depots[idx].status === 'Pending' ? 'Done' : 'Pending';
+        save();
+    }
+
+    function deleteDepot(id) {
+        if(confirm('Delete this entry?')) {
+            depots = depots.filter(d => d.id !== id);
+            save();
+        }
+    }
+
+    function massUpdateStatus(status) {
+        depots.forEach(d => d.status = status);
+        save();
+    }
+
+    function clearData() {
+        if(confirm('Erase all data permanently?')) {
+            depots = [];
+            save();
+        }
+    }
+
+    function updateStats() {
+        const counts = { 'CRM DBBL': 0, 'Petty Cash DBBL': 0, 'Prime Bank': 0 };
+        depots.forEach(d => { if(counts[d.mainBank] !== undefined) counts[d.mainBank]++; });
+        
+        document.getElementById('count-crm').innerText = counts['CRM DBBL'];
+        document.getElementById('count-petty').innerText = counts['Petty Cash DBBL'];
+        document.getElementById('count-prime').innerText = counts['Prime Bank'];
+
+        const done = depots.filter(d => d.status === 'Done').length;
+        const total = depots.length;
+        const perc = total === 0 ? 0 : Math.round((done/total) * 100);
+        
+        document.getElementById('done-ratio').innerText = `${done}/${total}`;
+        document.getElementById('perc-text').innerText = `${perc}%`;
+        document.getElementById('ring').style.strokeDashoffset = 176 - (176 * perc / 100);
+    }
+
+    function renderAll() {
+        updateStats();
+        const container = document.getElementById('sections-container');
+        const query = document.getElementById('globalSearch').value.toLowerCase();
+        container.innerHTML = '';
+
+        const grouped = depots.reduce((acc, d) => {
+            if (!acc[d.mainBank]) acc[d.mainBank] = [];
+            acc[d.mainBank].push(d);
+            return acc;
+        }, {});
+
+        Object.keys(grouped).forEach(bank => {
+            const filtered = grouped[bank].filter(d => 
+                d.name.toLowerCase().includes(query) || 
+                d.accId.toLowerCase().includes(query) || 
+                d.status.toLowerCase().includes(query)
+            );
+
+            if (filtered.length === 0) return;
+
+            const section = document.createElement('div');
+            section.className = 'bank-section';
+            section.innerHTML = `
+                <div class="bank-header">
+                    <h2>${bank}</h2>
+                    <span style="color:var(--text-dim); font-size:0.8rem;">${filtered.length} Depots</span>
+                </div>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Depot Name</th>
+                                <th>House Bank</th>
+                                <th>Account ID</th>
+                                <th>Balance (Editable)</th>
+                                <th>Status</th>
+                                <th style="width:50px;"></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${filtered.map(d => `
+                                <tr>
+                                    <td style="font-weight:700;">${d.name}</td>
+                                    <td>${d.houseBank}</td>
+                                    <td style="color:var(--text-dim);">${d.accId}</td>
+                                    <td>
+                                        <div class="balance-text" contenteditable="true" onblur="updateBalance(${d.id}, this.innerText)">
+                                            ${formatter.format(d.balance)}
+                                        </div>
+                                    </td>
+                                    <td><span class="status-badge status-${d.status}" onclick="toggleStatus(${d.id})">${d.status}</span></td>
+                                    <td><button class="del-btn" onclick="deleteDepot(${d.id})">×</button></td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                </div>
+            `;
+            container.appendChild(section);
+        });
+    }
+
+    function exportToCSV() {
+        if (depots.length === 0) return alert("No data to export");
+        let csv = 'Main Bank,Depot Name,House Bank,Account ID,Balance,Status\n';
+        depots.forEach(d => {
+            csv += `"${d.mainBank}","${d.name}","${d.houseBank}","${d.accId}",${d.balance},"${d.status}"\n`;
+        });
+        const blob = new Blob([csv], { type: 'text/csv' });
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.setAttribute('href', url);
+        a.setAttribute('download', `DepotTracker_Export.csv`);
+        a.click();
+    }
+
+    renderAll();
+</script>
+
+</body>
+</html>
